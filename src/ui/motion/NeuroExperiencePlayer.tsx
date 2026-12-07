@@ -1,5 +1,5 @@
-import { Player } from '@remotion/player';
-import { useEffect, useMemo, useState } from 'react';
+import { Player, type PlayerRef } from '@remotion/player';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PublicAssistantProfile } from '../../../shared/apiContract.ts';
 import type { SessionStatus } from '../../domain/sessionStatus.ts';
 import { FPS, LOOP } from './loop.ts';
@@ -32,14 +32,22 @@ export function NeuroExperiencePlayer({
   getAudioLevel,
   profile,
 }: NeuroExperiencePlayerProps) {
+  const playerRef = useRef<PlayerRef>(null);
   const { width, height } = useViewport();
   const inputProps = useMemo<NeuroExperienceProps>(
     () => ({ status, muted, activeTools, getAudioLevel, profile }),
     [status, muted, activeTools, getAudioLevel, profile],
   );
 
+  // Ensure playback starts on first load even under React StrictMode double-mount
+  // and browser autoplay policies (this composition is visual-only; audio is handled separately).
+  useEffect(() => {
+    playerRef.current?.play();
+  }, []);
+
   return (
     <Player
+      ref={playerRef}
       component={NeuroExperience}
       inputProps={inputProps}
       durationInFrames={LOOP}
@@ -47,6 +55,8 @@ export function NeuroExperiencePlayer({
       compositionWidth={width}
       compositionHeight={height}
       autoPlay
+      initiallyMuted
+      numberOfSharedAudioTags={0}
       loop
       controls={false}
       clickToPlay={false}
